@@ -1,0 +1,50 @@
+<dialog #dialog aria-labelledby="original-pdf-title" (close)="closed.emit()">
+  <header>
+    <div>
+      <p class="eyebrow">Original PDF</p>
+      <h2 id="original-pdf-title">{{ document().originalFileName }}</h2>
+    </div>
+    <button class="button button-secondary" type="button" autofocus (click)="dialog.close()">
+      Back to review
+    </button>
+  </header>
+  @if (error()) {
+    <div class="message">
+      <p role="alert">{{ error() }}</p>
+      @if (!downloadUrl()) {
+        <button class="button button-secondary" type="button" (click)="load()">Try again</button>
+      }
+    </div>
+  } @else if (!page()) {
+    <p class="message" role="status">Opening the original PDF...</p>
+  }
+  <div class="page-scroll" [hidden]="!!error() || !page()">
+    <canvas #canvas role="img" [attr.aria-label]="'Original PDF page ' + page()"></canvas>
+  </div>
+  <footer>
+    @if (page() && !error()) {
+      <nav aria-label="PDF pages">
+        <button
+          type="button"
+          class="button button-secondary"
+          [disabled]="rendering() || page() === 1"
+          (click)="showPage(page() - 1)"
+        >
+          Previous
+        </button>
+        <span role="status">Page {{ page() }} of {{ total() }}</span>
+        <button
+          type="button"
+          class="button button-secondary"
+          [disabled]="rendering() || page() === total()"
+          (click)="showPage(page() + 1)"
+        >
+          Next
+        </button>
+      </nav>
+    }
+    @if (downloadUrl(); as url) {
+      <a [href]="url" [download]="document().originalFileName">Download original PDF</a>
+    }
+  </footer>
+</dialog>

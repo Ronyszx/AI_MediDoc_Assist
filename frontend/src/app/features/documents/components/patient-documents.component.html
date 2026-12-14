@@ -1,0 +1,165 @@
+<section class="card documents-card" aria-labelledby="documents-title">
+  <div class="card-heading">
+    <div>
+      <h2 id="documents-title">
+        Medical documents <span class="document-count">{{ documents().length }}</span>
+      </h2>
+      <p>PDFs linked to this patient record.</p>
+    </div>
+    @if (canEdit()) {
+      <button
+        type="button"
+        class="button button-primary"
+        (click)="toggleUpload()"
+        [disabled]="uploading()"
+        [attr.aria-expanded]="uploadOpen()"
+        aria-controls="upload-panel"
+      >
+        <ma-icon [name]="uploadOpen() ? 'close' : 'upload'" [size]="17" />{{
+          uploadOpen() ? 'Close upload' : 'Upload PDF'
+        }}
+      </button>
+    }
+  </div>
+  <div class="document-notices">
+    @if (success()) {
+      <div class="notice notice-success" role="status">
+        <ma-icon name="check" [size]="18" />
+        <p>{{ success() }}</p>
+      </div>
+    }
+    @if (actionError()) {
+      <div class="notice notice-error" role="alert">
+        <ma-icon name="info" [size]="18" />
+        <p>{{ actionError() }}</p>
+      </div>
+    }
+  </div>
+  @if (canEdit() && uploadOpen()) {
+    <form
+      id="upload-panel"
+      class="upload-panel"
+      (submit)="$event.preventDefault(); uploadDocument()"
+    >
+      <label
+        for="pdf-file"
+        class="drop-zone"
+        [class.drag-active]="dragActive()"
+        (dragover)="allowDrop($event)"
+        (dragleave)="dragActive.set(false)"
+        (drop)="dropFile($event)"
+      >
+        <input
+          id="pdf-file"
+          class="visually-hidden"
+          type="file"
+          accept=".pdf,application/pdf"
+          (change)="chooseFile($event)"
+          [disabled]="uploading()"
+        />
+        <span class="upload-icon"><ma-icon name="upload" [size]="24" /></span>
+        @if (selectedFile(); as file) {
+          <strong>{{ file.name }}</strong
+          ><span
+            >{{ fileSize(file.size) }} <span aria-hidden="true">/</span> Click to choose another
+            PDF</span
+          >
+        } @else {
+          <strong>Choose a PDF <span>or drop it here</span></strong
+          ><span>PDF files only. Maximum file size 25 MB.</span>
+        }
+      </label>
+      <div class="upload-controls">
+        <div class="field">
+          <label for="document-type">Document type</label
+          ><select id="document-type" [formControl]="documentType">
+            @for (type of documentTypes; track type[0]) {
+              <option [value]="type[0]">{{ type[1] }}</option>
+            }
+          </select>
+        </div>
+        <button
+          type="submit"
+          class="button button-primary"
+          [disabled]="!selectedFile() || uploading()"
+        >
+          <ma-icon name="upload" [size]="17" />{{
+            uploading() ? 'Uploading...' : 'Upload document'
+          }}
+        </button>
+      </div>
+      <p class="upload-note">
+        After uploading, select Review to prepare the PDF and ask a question.
+      </p>
+    </form>
+  }
+  @if (loading()) {
+    <div class="empty-state" role="status"><p>Loading documents...</p></div>
+  } @else if (listError()) {
+    <div class="empty-state">
+      <h2>Documents could not be loaded</h2>
+      <p role="alert">{{ listError() }}</p>
+      <button type="button" class="button button-secondary" (click)="reloadDocuments()">
+        Try again
+      </button>
+    </div>
+  } @else if (documents().length === 0) {
+    <div class="empty-state">
+      <div class="empty-icon"><ma-icon name="document" [size]="28" /></div>
+      <h2>No documents yet</h2>
+      @if (canEdit() && !uploadOpen()) {
+        <button type="button" class="button button-secondary" (click)="toggleUpload()">
+          <ma-icon name="upload" [size]="17" />Upload first document
+        </button>
+      }
+    </div>
+  } @else {
+    <ul class="document-list">
+      @for (document of documents(); track document.id) {
+        <li>
+          <div class="document-row">
+            <div class="pdf-icon"><ma-icon name="document" [size]="22" /><span>PDF</span></div>
+            <div class="document-info">
+              <strong>{{ document.originalFileName }}</strong>
+              <p>
+                {{ typeLabels[document.documentType] }} <span aria-hidden="true">/</span>
+                {{ fileSize(document.fileSizeBytes) }} <span aria-hidden="true">/</span>
+                {{ document.uploadedAt | date: 'dd MMM yyyy' }}
+              </p>
+            </div>
+            <ma-status-pill
+              [label]="document.status | titlecase"
+              [tone]="document.status === 'UPLOADED' ? 'positive' : 'neutral'"
+            />
+            <button
+              #reviewButton
+              type="button"
+              class="button button-secondary"
+              [attr.aria-label]="'Review ' + document.originalFileName"
+              [attr.aria-expanded]="reviewId() === document.id"
+              (click)="reviewId.set(reviewId() === document.id ? null : document.id)"
+            >
+              Review
+            </button>
+            <button
+              type="button"
+              class="icon-button"
+              (click)="downloadDocument(document)"
+              [disabled]="!!downloadingId()"
+              [attr.aria-label]="'Download ' + document.originalFileName"
+              [attr.title]="'Download ' + document.originalFileName"
+            >
+              <ma-icon name="download" [size]="18" />
+            </button>
+          </div>
+          @if (reviewId() === document.id) {
+            <ma-document-review
+              [document]="document"
+              (closed)="reviewId.set(null); reviewButton.focus()"
+            />
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

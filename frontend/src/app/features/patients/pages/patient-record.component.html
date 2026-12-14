@@ -1,0 +1,75 @@
+<section class="page" aria-labelledby="record-title">
+  <a routerLink="/patients" class="back-link"
+    ><ma-icon name="back" [size]="17" />Back to patients</a
+  >
+  @if (loading()) {
+    <div class="card empty-state" role="status"><p>Loading patient record...</p></div>
+  } @else if (error()) {
+    <h1 id="record-title">Patient record unavailable</h1>
+    <div class="notice notice-error" role="alert">
+      <ma-icon name="info" />
+      <p>{{ error() }}</p>
+    </div>
+  } @else if (patient(); as record) {
+    <div class="page-heading">
+      <div class="patient-header">
+        <span class="avatar patient-avatar">{{ initials(record) }}</span>
+        <div>
+          <div class="eyebrow">Patient record</div>
+          <h1 id="record-title">{{ record.firstName }} {{ record.lastName }}</h1>
+          <div class="patient-identifiers">
+            <span class="mono">{{ record.mrn }}</span
+            ><ma-status-pill
+              [label]="record.status | titlecase"
+              [tone]="record.status === 'ACTIVE' ? 'positive' : 'neutral'"
+            />
+          </div>
+        </div>
+      </div>
+      @if (canEdit()) {
+        <a [routerLink]="['/patients', record.id, 'edit']" class="button button-secondary"
+          ><ma-icon name="edit" [size]="17" />Edit patient</a
+        >
+      }
+    </div>
+    <div class="record-layout">
+      <aside class="card patient-details">
+        <div class="details-heading">
+          <h2>Patient details</h2>
+          <span>Demographics &amp; contact</span>
+        </div>
+        <dl>
+          <div>
+            <dt>Date of birth</dt>
+            <dd>{{ record.dateOfBirth | date: 'dd MMM yyyy' }}</dd>
+          </div>
+          <div>
+            <dt>Gender</dt>
+            <dd>
+              {{ record.gender === 'UNKNOWN' ? 'Not recorded' : (record.gender | titlecase) }}
+            </dd>
+          </div>
+          <div>
+            <dt>Phone number</dt>
+            <dd>{{ record.phone || 'Not recorded' }}</dd>
+          </div>
+          <div>
+            <dt>Email address</dt>
+            <dd>{{ record.email || 'Not recorded' }}</dd>
+          </div>
+          <div>
+            <dt>Record created</dt>
+            <dd>{{ record.createdAt | date: 'dd MMM yyyy' }}</dd>
+          </div>
+        </dl>
+        <div class="details-note">
+          <ma-icon name="info" [size]="16" />
+          <p>Confirm details against the source record before making changes.</p>
+        </div>
+      </aside>
+      <div class="document-column">
+        <ma-patient-documents [patientId]="record.id" />
+      </div>
+    </div>
+  }
+</section>

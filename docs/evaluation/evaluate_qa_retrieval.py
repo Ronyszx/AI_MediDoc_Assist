@@ -16,6 +16,8 @@ from datetime import datetime
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+from workspace_session import workspace
+
 from compare_prompt_baseline import request
 
 HERE = Path(__file__).resolve().parent
@@ -122,7 +124,7 @@ def replay(args, baseline, cases):
                  "isolation": isolation}
     result = {"mode": "replay", "started_at": datetime.now().isoformat(), "base_url": args.base_url,
               "candidate_count": args.candidate_count, "relevance_weight": args.relevance_weight,
-              "actor": "retrieval-evaluation-" + datetime.now().strftime("%Y%m%d-%H%M%S"),
+              "actor": workspace(args.base_url).username,
               "scope": "Actual QA API; existing synthetic documents/vectors; unchanged prompt/model/topK.",
               "main_document_id": baseline["main_document_id"], "source_sha256": {}, "runs": []}
     for name, relative in {
@@ -140,7 +142,7 @@ def replay(args, baseline, cases):
         document = documents["isolation" if previous["case_id"] == "ISO" else "main"]
         print(f"Asking {previous['case_id']} topK={previous['top_k']} ...", flush=True)
         status, response, seconds = request(args.base_url, "POST",
-            f"/api/v1/documents/{document['document_id']}/questions", result["actor"],
+            f"/api/v1/documents/{document['document_id']}/questions",
             {"question": previous["question"], "topK": previous["top_k"]})
         source_map = {chunk["chunkId"]: chunk for chunk in document["chunks"]}
         sources = response.get("sources", [])
@@ -157,7 +159,7 @@ def replay(args, baseline, cases):
         args.output.write_text(json.dumps(result, indent=2) + "\n")
         print(f"HTTP {status}; {seconds:.1f}s; evidence {result['runs'][-1]['evidence_coverage']}", flush=True)
     for document in documents.values():
-        status, chunks, _ = request(args.base_url, "GET", f"/api/v1/documents/{document['document_id']}/chunks", result["actor"])
+        status, chunks, _ = request(args.base_url, "GET", f"/api/v1/documents/{document['document_id']}/chunks")
         if status != 200 or chunks != document["chunks"]:
             raise RuntimeError("Existing synthetic chunks changed unexpectedly.")
     result["stored_chunks_unchanged"] = True

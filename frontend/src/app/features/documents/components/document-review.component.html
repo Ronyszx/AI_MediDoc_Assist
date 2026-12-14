@@ -1,0 +1,148 @@
+<section class="review" [attr.aria-label]="'Review ' + document().originalFileName">
+  <header class="review-heading">
+    <div>
+      <p class="eyebrow">Document review</p>
+      <h3>{{ document().originalFileName }}</h3>
+    </div>
+    <div class="review-actions">
+      <button
+        #viewPdf
+        class="button button-secondary"
+        type="button"
+        aria-haspopup="dialog"
+        (click)="pdfOpener.set(viewPdf)"
+      >
+        View original PDF
+      </button>
+      <button
+        class="icon-button"
+        type="button"
+        aria-label="Close document review"
+        (click)="closed.emit()"
+      >
+        <ma-icon name="close" [size]="17" />
+      </button>
+    </div>
+  </header>
+  @if (error() && mode() === 'question') {
+    <p class="notice notice-error" role="alert">{{ error() }}</p>
+  }
+  @switch (stage()) {
+    @case ('checking') {
+      <p role="status">Checking saved passages...</p>
+    }
+    @case ('unavailable') {
+      <button class="button button-secondary" type="button" (click)="checkReadiness()">
+        Check again
+      </button>
+    }
+    @case ('prepare') {
+      @if (canEdit()) {
+        <p>Prepare the PDF to search its passages and ask questions about the report.</p>
+        <button
+          class="button button-primary"
+          type="button"
+          (click)="prepare()"
+          [disabled]="!!activity()"
+        >
+          Prepare PDF
+        </button>
+      } @else {
+        <p>An editor needs to prepare this PDF before you can search or ask questions.</p>
+      }
+    }
+    @case ('ready') {
+      <div class="review-modes" role="group" aria-label="Document review mode">
+        <button
+          type="button"
+          [attr.aria-pressed]="mode() === 'question'"
+          (click)="mode.set('question')"
+        >
+          Question &amp; answer
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="mode() === 'search'"
+          (click)="mode.set('search')"
+        >
+          Search passages
+        </button>
+      </div>
+      @if (mode() === 'question') {
+        <form class="question-form" (submit)="$event.preventDefault(); ask()">
+          <label for="document-question">What would you like to find in this report?</label>
+          <textarea
+            id="document-question"
+            [formControl]="question"
+            maxlength="1000"
+            rows="3"
+            placeholder="Which findings does the report explicitly record?"
+            [readOnly]="!!activity()"
+          ></textarea>
+          <button class="button button-primary" type="submit" [disabled]="!!activity()">
+            Ask question <ma-icon name="arrow" [size]="16" />
+          </button>
+        </form>
+      }
+      <div [hidden]="mode() !== 'search'"><ma-passage-search [documentId]="document().id" /></div>
+    }
+  }
+  <div role="status" class="activity" [hidden]="mode() !== 'question'">{{ activity() }}</div>
+  @if (mode() === 'question' && answer(); as result) {
+    <article class="answer">
+      <div class="answer-byline">
+        <h4>Document answer</h4>
+        <small>{{ result.modelName }} &middot; {{ result.answeredAt | date: 'shortTime' }}</small>
+      </div>
+      <p class="asked">{{ result.question }}</p>
+      <div class="answer-text">
+        @for (part of answerParts(); track $index) {
+          @if (part.citation; as citation) {
+            <button
+              class="citation"
+              type="button"
+              [attr.aria-label]="'Read source ' + citation"
+              (click)="openCitation(citation)"
+            >
+              {{ part.text }}
+            </button>
+          } @else {
+            <span>{{ part.text }}</span>
+          }
+        }
+      </div>
+      @if (result.sources.length) {
+        <h4>Source passages</h4>
+        @for (source of result.sources; track $index) {
+          <details #sourceDetails>
+            <summary>
+              <strong>Chunk {{ $index + 1 }}</strong> <span>{{ source.preview }}</span>
+            </summary>
+            @if (passageText().get(source.chunkId); as text) {
+              <blockquote>{{ text }}</blockquote>
+            } @else {
+              <p class="missing">Only the preview is available for this source.</p>
+            }
+            <button
+              #sourcePdf
+              class="button button-text"
+              type="button"
+              aria-haspopup="dialog"
+              (click)="pdfOpener.set(sourcePdf)"
+            >
+              View original PDF
+            </button>
+          </details>
+        }
+      } @else {
+        <p>No source passages were returned for this answer.</p>
+      }
+    </article>
+  }
+  @if (pdfOpener(); as opener) {
+    <ma-original-pdf
+      [document]="document()"
+      (closed)="pdfOpener.set(null); opener.focus({ preventScroll: true })"
+    />
+  }
+</section>

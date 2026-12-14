@@ -1,0 +1,47 @@
+<form (submit)="$event.preventDefault(); search()" role="search" aria-label="Search this document">
+  <div class="field">
+    <label for="passage-query">Find passages about</label>
+    <div class="search-bar">
+      <input
+        id="passage-query"
+        type="search"
+        placeholder="e.g. reason for the visit"
+        [formControl]="query"
+        [readOnly]="searching()"
+      />
+      <button type="submit" class="button button-primary" [disabled]="searching()">
+        <ma-icon name="search" [size]="16" />Search
+      </button>
+    </div>
+  </div>
+</form>
+@if (error()) {
+  <p class="notice notice-error" role="alert">{{ error() }}</p>
+}
+<p role="status" class="status">
+  @if (searching()) {
+    Searching this document...
+  } @else if (result(); as response) {
+    @if (response.matches.length) {
+      {{ response.matches.length }} {{ response.matches.length === 1 ? 'passage' : 'passages' }} for
+      &ldquo;{{ response.query }}&rdquo;, ranked by similarity.
+    } @else {
+      No passages returned for &ldquo;{{ response.query }}&rdquo;. Try another phrase.
+    }
+  }
+</p>
+@if (result(); as response) {
+  @if (response.matches.length) {
+    <ol aria-label="Matching passages">
+      @for (match of response.matches; track match.chunkId) {
+        <li>
+          <div class="match-heading">
+            <strong>Document passage {{ match.chunkIndex + 1 }}</strong>
+            <span>Similarity {{ match.similarityScore | number: '1.2-2' }}</span>
+          </div>
+          <blockquote>{{ match.chunkText }}</blockquote>
+        </li>
+      }
+    </ol>
+  }
+}

@@ -1,0 +1,67 @@
+<section class="page" aria-labelledby="guide-title">
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow">Workspace guide / First steps</div>
+      <h1 id="guide-title">Simple steps. Connected records.</h1>
+      <p>A focused starting point for the MediAssist frontend.</p>
+    </div>
+    <a routerLink="/patients" class="button button-primary"
+      >Open patients<ma-icon name="arrow" [size]="17"
+    /></a>
+  </div>
+  <div class="guide-intro">
+    <ma-icon name="pulse" [size]="33" />
+    <h2>Built around the patient,<br />not around the paperwork.</h2>
+    <p>
+      Open a patient record to manage PDFs, ask questions about a report and read the passages used
+      in its answer.
+    </p>
+  </div>
+  <div class="guide-steps">
+    <article class="card guide-step">
+      <span class="step-number">01</span><ma-icon name="person" [size]="23" />
+      <h2>Start with a patient</h2>
+      <p>
+        Editors register a unique medical record number, name, date of birth and gender. Contact
+        details are optional.
+      </p>
+      @if (canEdit()) {
+        <a routerLink="/patients/new">Register patient<ma-icon name="arrow" [size]="16" /></a>
+      }
+    </article>
+    <article class="card guide-step">
+      <span class="step-number">02</span><ma-icon name="document" [size]="23" />
+      <h2>Bring documents together</h2>
+      <p>
+        Editors can upload PDFs and choose their document type. The backend stores the file and
+        preserves its original filename.
+      </p>
+      <a routerLink="/patients">Find a patient<ma-icon name="arrow" [size]="16" /></a>
+    </article>
+    <article class="card guide-step">
+      <span class="step-number">03</span><ma-icon name="download" [size]="23" />
+      <h2>Check the source</h2>
+      <p>
+        Download the original PDF whenever you need to inspect it. Upload does not automatically
+        extract, chunk or embed the document.
+      </p>
+      <span class="step-caption">Original documents remain the source</span>
+    </article>
+  </div>
+  <div class="guide-bottom">
+    <div>
+      <h2>Ask about a report</h2>
+      <p>
+        Select Review beside a PDF. An editor must prepare it first. Enter a question, then select a
+        numbered citation in the answer to read the full passage.
+      </p>
+    </div>
+    <div class="notice notice-neutral">
+      <ma-icon name="info" [size]="19" />
+      <p>
+        Both roles can read all records in this workspace. Use synthetic or redacted data and do not
+        expose it publicly. AI answers require source verification and are not medical advice.
+      </p>
+    </div>
+  </div>
+</section>

@@ -13,7 +13,9 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from urllib.request import Request
+
+from workspace_session import workspace
 
 from compare_prompt_baseline import request
 
@@ -21,16 +23,16 @@ ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 
 
-def upload_pdf(base_url, patient_id, actor, path):
+def upload_pdf(base_url, patient_id, path):
     boundary = "MediAssistBoundaryEvaluation" + uuid.uuid4().hex
     body = (
         f'--{boundary}\r\nContent-Disposition: form-data; name="documentType"\r\n\r\nOTHER\r\n'
         f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="Synthetic_Boundary_Evaluation.pdf"\r\n'
         f'Content-Type: application/pdf\r\n\r\n'
     ).encode() + path.read_bytes() + f"\r\n--{boundary}--\r\n".encode()
-    headers = {"Content-Type": "multipart/form-data; boundary=" + boundary, "X-Actor": actor}
+    headers = {"Content-Type": "multipart/form-data; boundary=" + boundary}
     try:
-        response = urlopen(Request(
+        response = workspace(base_url).open(Request(
             base_url + f"/api/v1/patients/{patient_id}/documents/upload", data=body, headers=headers, method="POST"
         ), timeout=180)
     except HTTPError as error:
@@ -54,7 +56,7 @@ def main():
     run_id = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
     results = {
         "run_id": run_id,
-        "actor": "boundary-evaluation-" + run_id,
+        "actor": workspace(args.base_url).username,
         "started_at": datetime.now().isoformat(),
         "base_url": args.base_url,
         "scope": "Fresh fictional PDF copy; changed extraction separators/chunk boundaries; unchanged prompt/model/topK.",
@@ -87,7 +89,7 @@ def main():
             raise RuntimeError(name)
 
     def call(method, suffix, payload=None, expected=200):
-        status, response, _ = request(args.base_url, method, suffix, results["actor"], payload)
+        status, response, _ = request(args.base_url, method, suffix, payload)
         require(f"{method} {suffix}: HTTP {expected}", status == expected)
         return response
 
@@ -99,7 +101,7 @@ def main():
     }, expected=201)
     results["patient_id"] = patient["id"]
     save()
-    status, document = upload_pdf(args.base_url, patient["id"], results["actor"], pdf_path)
+    status, document = upload_pdf(args.base_url, patient["id"], pdf_path)
     require("Upload labelled fictional PDF: HTTP 201", status == 201)
     results["main_document_id"] = document["id"]
     results["document"] = document
@@ -138,7 +140,7 @@ def main():
         chunk_map = {chunk["chunkId"]: chunk for chunk in source_chunks}
         print(f"Asking {old['case_id']} topK={old['top_k']} ...", flush=True)
         status, response, seconds = request(
-            args.base_url, "POST", f"/api/v1/documents/{document_id}/questions", results["actor"],
+            args.base_url, "POST", f"/api/v1/documents/{document_id}/questions",
             {"question": old["question"], "topK": old["top_k"]},
         )
         sources = response.get("sources", [])

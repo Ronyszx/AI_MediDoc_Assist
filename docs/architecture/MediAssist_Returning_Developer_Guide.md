@@ -1,7 +1,9 @@
 # MediAssist
 ## Returning Developer Guide
 
-**Repository snapshot: 1 October 2026**
+**Historical snapshot: 1 October 2026**
+
+For current startup, Angular, V10 accounts and API access use the [workspace guide](../WORKSPACE.md) and [release roadmap](../ROADMAP.md). Older instructions below about the provider and missing features describe that earlier snapshot.
 
 A practical map of the code, the last completed phase, and the steps to get the project running again.
 
@@ -258,11 +260,11 @@ From `backend/`, the default storage path is `backend/storage/documents`. Existi
 
 # 08 / Walkthrough: Patient To Stored Chunks
 
-Use Swagger or Postman for the following requests. Java URLs start with `http://localhost:8080`. Use a synthetic patient and a PDF with selectable text.
+Use Postman after signing in as an editor for the following requests. Java URLs start with `http://localhost:8080`. Use a synthetic patient and a PDF with selectable text.
 
 ### 1. Find Or Create A Patient
 
-`GET /api/v1/patients` lists existing patients. To create one, send `POST /api/v1/patients` with JSON and `X-Actor: demo-user`:
+`GET /api/v1/patients` lists existing patients. To create one, send `POST /api/v1/patients` with JSON and `X-CSRF-TOKEN`:
 
 ```json
 {
@@ -280,17 +282,17 @@ Save the returned `id` as patientId. Use a new MRN if this example was already c
 
 ### 2. Upload A PDF
 
-`POST /api/v1/patients/{patientId}/documents/upload` consumes multipart form data. Add `X-Actor: demo-user`, a `file` part with a real PDF, and a `documentType` field such as `DISCHARGE_SUMMARY` or `OTHER`. Let Postman/Swagger set the multipart boundary.
+`POST /api/v1/patients/{patientId}/documents/upload` consumes multipart form data. Add `X-CSRF-TOKEN`, a `file` part with a real PDF, and a `documentType` field such as `DISCHARGE_SUMMARY` or `OTHER`. Let Postman/Swagger set the multipart boundary.
 
 Expect 201 and metadata. Save the returned `id` as documentId. The metadata-only POST route does not upload binary content; use the `/upload` route for this walkthrough.
 
 ### 3. Extract Text
 
-Send `POST /api/v1/documents/{documentId}/extract` with `X-Actor`. Inspect `GET /api/v1/documents/{documentId}/extraction` for status/page count and `GET /api/v1/documents/{documentId}/text` for extracted text.
+Send `POST /api/v1/documents/{documentId}/extract` with `X-CSRF-TOKEN`. Inspect `GET /api/v1/documents/{documentId}/extraction` for status/page count and `GET /api/v1/documents/{documentId}/text` for extracted text.
 
 ### 4. Generate Chunks
 
-Send `POST /api/v1/documents/{documentId}/chunk` with `X-Actor`. Then use `GET /api/v1/documents/{documentId}/chunks`. Check that chunk text is present and indexes are ordered from zero.
+Send `POST /api/v1/documents/{documentId}/chunk` with `X-CSRF-TOKEN`. Then use `GET /api/v1/documents/{documentId}/chunks`. Check that chunk text is present and indexes are ordered from zero.
 
 These POST processing routes do not require a JSON request body. Repeat calls reuse completed extraction or existing chunks. The stages are synchronous and explicitly requested; there is no background job pipeline here.
 
@@ -302,7 +304,7 @@ Download remains available at `GET /api/v1/documents/{documentId}/download`.
 
 ### 5. Generate Embeddings
 
-With FastAPI running, send `POST /api/v1/documents/{documentId}/embeddings` and `X-Actor: demo-user`. No JSON body is needed.
+With FastAPI running, send `POST /api/v1/documents/{documentId}/embeddings` and `X-CSRF-TOKEN`. No JSON body is needed.
 
 The response reports `documentId`, `modelName`, `embeddingDimension`, `totalChunks`, `embeddedChunks`, `skippedChunks`, and `processedAt`. Repeating the request should report zero newly embedded chunks if all are already stored for this model.
 
@@ -310,7 +312,7 @@ The response reports `documentId`, `modelName`, `embeddingDimension`, `totalChun
 
 ### 6. Search The Document
 
-Send `POST /api/v1/documents/{documentId}/semantic-search` with `Content-Type: application/json`, `X-Actor`, and:
+Send `POST /api/v1/documents/{documentId}/semantic-search` with `Content-Type: application/json`, `X-CSRF-TOKEN`, and:
 
 ```json
 {
@@ -367,7 +369,7 @@ All routes below are Spring Boot routes. Prefix with `http://localhost:8080`. `{
 | POST | /api/v1/documents/{d}/semantic-search | Retrieve ranked chunks |
 | POST | /api/v1/documents/{d}/questions | RAG answer with sources |
 
-Mutation/processing routes above require `X-Actor`; GET routes do not. `X-Actor` is an audit label supplied by the caller, not authentication. This codebase has no security/JWT authorization layer.
+The updated backend requires a signed-in session for all patient and document routes, plus `X-CSRF-TOKEN` for writes. See the [workspace guide](../WORKSPACE.md).
 
 The audit module provides internal recording and history retrieval services/repositories. There is no `AuditController` in the current source; do not assume an `/audits` route exists.
 

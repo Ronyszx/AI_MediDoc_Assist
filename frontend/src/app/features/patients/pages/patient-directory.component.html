@@ -1,0 +1,243 @@
+<section class="page" aria-labelledby="directory-title">
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow">Workspace / Patients</div>
+      <h1 id="directory-title">Patient directory</h1>
+      <p>A little less searching. A little more clarity.</p>
+    </div>
+    @if (canEdit()) {
+      <a class="button button-primary" routerLink="/patients/new"
+        ><ma-icon name="add" [size]="18" />Register patient</a
+      >
+    }
+  </div>
+
+  <div class="overview" aria-label="Patient record summary">
+    <div class="overview-story">
+      <div class="story-label">
+        <span class="story-mark"><ma-icon name="pulse" [size]="18" /></span>Connected records.
+        Clearer care.
+      </div>
+      <h2>Every patient.<br />A clearer picture.</h2>
+      <p>
+        Bring patient details and medical documents<br class="desktop-break" />
+        together in one considered workspace.
+      </p>
+      <div class="story-art" aria-hidden="true">
+        <div class="art-orbit orbit-one"></div>
+        <div class="art-orbit orbit-two"></div>
+        <div class="art-orbit orbit-three"></div>
+        <div class="art-document">
+          <ma-icon name="document" [size]="28" /><span></span><span></span><span></span>
+        </div>
+        <span class="art-check"><ma-icon name="check" [size]="16" /></span>
+      </div>
+    </div>
+    <div class="overview-metrics">
+      <div class="metric metric-total">
+        <span>Total patients</span
+        ><strong class="mono">{{ loading() ? '--' : patients().length }}</strong
+        ><small>Records in this workspace</small><ma-icon name="people" [size]="24" />
+      </div>
+      <div class="metric-pair">
+        <div class="metric">
+          <span class="metric-label"><span class="status-dot"></span>Active</span
+          ><strong class="mono">{{ loading() ? '--' : activeCount() }}</strong>
+        </div>
+        <div class="metric">
+          <span class="metric-label"><span class="status-dot inactive"></span>Inactive</span
+          ><strong class="mono">{{ loading() ? '--' : inactiveCount() }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="notice notice-error" role="alert">
+      <ma-icon name="info" />
+      <div>
+        <p>{{ error() }}</p>
+        <button
+          class="button button-text"
+          type="button"
+          (click)="loadPatients()"
+          [disabled]="loading()"
+        >
+          Try again
+        </button>
+      </div>
+    </div>
+  }
+
+  <div class="card directory-card" [attr.aria-busy]="loading()">
+    <div class="directory-toolbar">
+      <div class="directory-title">
+        <h2>Patient records</h2>
+        <span class="record-count">{{ patients().length }}</span>
+      </div>
+      <button
+        type="button"
+        class="button button-text refresh-button"
+        (click)="loadPatients()"
+        [disabled]="loading()"
+      >
+        {{ loading() ? 'Loading...' : 'Refresh records' }}
+      </button>
+    </div>
+    <div class="filter-bar">
+      <div class="filter-tabs" role="group" aria-label="Filter by patient status">
+        <button
+          type="button"
+          [class.selected]="statusFilter() === 'ALL'"
+          [attr.aria-pressed]="statusFilter() === 'ALL'"
+          (click)="statusFilter.set('ALL')"
+        >
+          All patients
+        </button>
+        <button
+          type="button"
+          [class.selected]="statusFilter() === 'ACTIVE'"
+          [attr.aria-pressed]="statusFilter() === 'ACTIVE'"
+          (click)="statusFilter.set('ACTIVE')"
+        >
+          Active
+        </button>
+        <button
+          type="button"
+          [class.selected]="statusFilter() === 'INACTIVE'"
+          [attr.aria-pressed]="statusFilter() === 'INACTIVE'"
+          (click)="statusFilter.set('INACTIVE')"
+        >
+          Inactive
+        </button>
+      </div>
+      <div class="filter-inputs">
+        <label class="search-box"
+          ><ma-icon name="search" [size]="18" /><span class="visually-hidden"
+            >Search patients by name or MRN</span
+          ><input
+            type="search"
+            placeholder="Search name or MRN..."
+            [value]="search()"
+            (input)="updateSearch($event)"
+        /></label>
+        <label class="sort-box"
+          ><span class="visually-hidden">Sort patients</span
+          ><select [value]="sort()" (change)="updateSort($event)">
+            <option value="RECENT">Recently added</option>
+            <option value="NAME">Name A-Z</option>
+          </select></label
+        >
+      </div>
+    </div>
+    @if (loading()) {
+      <div class="loading-rows" role="status" aria-label="Loading patient records">
+        @for (row of [1, 2, 3, 4]; track row) {
+          <div class="loading-row">
+            <span class="skeleton skeleton-avatar"></span
+            ><span class="skeleton skeleton-name"></span
+            ><span class="skeleton skeleton-detail"></span>
+          </div>
+        }
+      </div>
+    } @else if (error()) {
+      <div class="empty-state">
+        <div class="empty-icon"><ma-icon name="info" [size]="25" /></div>
+        <h2>Records are temporarily unavailable</h2>
+        <p>Check the backend connection, then try again.</p>
+      </div>
+    } @else if (patients().length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon"><ma-icon name="people" [size]="28" /></div>
+        @if (canEdit()) {
+          <h2>Your first patient starts here</h2>
+          <p>Register a patient to create a record and begin organizing their documents.</p>
+          <a routerLink="/patients/new" class="button button-primary"
+            ><ma-icon name="add" [size]="18" />Register patient</a
+          >
+        } @else {
+          <h2>No patient records yet</h2>
+        }
+      </div>
+    } @else if (visiblePatients().length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon"><ma-icon name="search" [size]="26" /></div>
+        <h2>No matching patients</h2>
+        <p>Try another name or MRN, or clear your filters.</p>
+        <button class="button button-secondary" type="button" (click)="clearFilters()">
+          Clear filters
+        </button>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <caption class="visually-hidden">
+            Patient records. Open a record to view details and documents.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Patient</th>
+              <th scope="col">Medical record no.</th>
+              <th scope="col">Date of birth</th>
+              <th scope="col">Status</th>
+              <th scope="col"><span class="visually-hidden">Record actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (patient of visiblePatients(); track patient.id) {
+              <tr>
+                <td>
+                  <a class="patient-link" [routerLink]="['/patients', patient.id]"
+                    ><span class="avatar" [attr.data-tone]="avatarTone(patient.id)">{{
+                      initials(patient)
+                    }}</span
+                    ><span
+                      ><strong>{{ patient.firstName }} {{ patient.lastName }}</strong
+                      ><small>{{
+                        patient.gender === 'UNKNOWN'
+                          ? 'Gender not recorded'
+                          : (patient.gender | titlecase)
+                      }}</small></span
+                    ></a
+                  >
+                </td>
+                <td>
+                  <span class="mrn mono">{{ patient.mrn }}</span>
+                </td>
+                <td class="birth-date mono">{{ patient.dateOfBirth | date: 'dd MMM yyyy' }}</td>
+                <td>
+                  <ma-status-pill
+                    [label]="patient.status | titlecase"
+                    [tone]="patient.status === 'ACTIVE' ? 'positive' : 'neutral'"
+                  />
+                </td>
+                <td class="action-cell">
+                  <a
+                    [routerLink]="['/patients', patient.id]"
+                    class="record-link"
+                    [attr.aria-label]="
+                      'Open record for ' + patient.firstName + ' ' + patient.lastName
+                    "
+                    >View record<ma-icon name="arrow" [size]="16"
+                  /></a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="table-footer">
+      <span aria-live="polite">{{
+        loading()
+          ? 'Loading records'
+          : 'Showing ' + visiblePatients().length + ' of ' + patients().length + ' patients'
+      }}</span
+      ><span>Patient records from your connected backend</span>
+    </div>
+  </div>
+  <div class="directory-tip">
+    <ma-icon name="info" [size]="16" />
+    <p>Select a patient to view their details and documents.</p>
+  </div>
+</section>
