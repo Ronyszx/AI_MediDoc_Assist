@@ -10,6 +10,7 @@ import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
@@ -30,6 +31,16 @@ public class AuditApplicationService {
     }
 
     public AuditEventResponse recordAuditEvent(@NotNull @Valid AuditEventCreateRequest request) {
+        return saveEvent(request);
+    }
+
+    // A failed batch must roll back its partial rows without erasing the attempt.
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordProcessingAttempt(@NotNull @Valid AuditEventCreateRequest request) {
+        saveEvent(request);
+    }
+
+    private AuditEventResponse saveEvent(AuditEventCreateRequest request) {
         AuditEvent auditEvent = auditEventMapper.toEntity(request);
         AuditEvent savedAuditEvent = auditEventRepository.save(auditEvent);
         return auditEventMapper.toResponse(savedAuditEvent);

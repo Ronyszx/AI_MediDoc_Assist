@@ -279,13 +279,12 @@ public class DocumentEmbeddingApplicationService {
     }
 
     private void recordAuditEvent(UUID documentId, AuditAction action, String performedBy, ObjectNode details) {
-        auditApplicationService.recordAuditEvent(new AuditEventCreateRequest(
-            AuditEntityType.MEDICAL_DOCUMENT,
-            documentId,
-            action,
-            performedBy,
-            details
-        ));
+        var event = new AuditEventCreateRequest(AuditEntityType.MEDICAL_DOCUMENT, documentId, action, performedBy, details);
+        if (action == AuditAction.EMBEDDING_STARTED || action == AuditAction.EMBEDDING_FAILED) {
+            auditApplicationService.recordProcessingAttempt(event);
+        } else {
+            auditApplicationService.recordAuditEvent(event);
+        }
     }
 
     private ObjectNode buildEmbeddingStartedDetails(int totalChunks, int chunksToEmbed) {
@@ -312,7 +311,7 @@ public class DocumentEmbeddingApplicationService {
         details.put("embeddingDimension", embeddingService.dimensions());
         details.put("totalChunks", totalChunks);
         details.put("chunksToEmbed", chunksToEmbed);
-        details.put("reason", exception.getMessage() != null ? exception.getMessage() : exception.getClass().getSimpleName());
+        details.put("reason", exception.getClass().getSimpleName());
         return details;
     }
 

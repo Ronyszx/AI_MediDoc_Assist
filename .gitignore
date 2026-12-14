@@ -28,8 +28,8 @@ backend/target/
 logs/
 
 # Local document storage / uploaded PDFs
-storage/
-backend/storage/
+/storage/
+/backend/storage/
 
 # Node / frontend future
 node_modules/

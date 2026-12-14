@@ -116,10 +116,13 @@ public class DocumentApplicationService {
         return medicalDocumentMapper.toResponse(findDocumentById(documentId));
     }
 
-    @Transactional(readOnly = true)
-    public DownloadedDocument downloadDocument(@NotNull UUID documentId) {
+    public DownloadedDocument downloadDocument(@NotNull UUID documentId, @NotBlank String performedBy) {
         MedicalDocument medicalDocument = findDocumentById(documentId);
         StoredDocumentResource storedDocumentResource = documentStorageService.load(medicalDocument.getStoragePath());
+
+        auditApplicationService.recordAuditEvent(new AuditEventCreateRequest(
+            AuditEntityType.MEDICAL_DOCUMENT, documentId, AuditAction.DOWNLOADED, performedBy, null
+        ));
 
         return new DownloadedDocument(
             medicalDocument.getOriginalFileName(),
