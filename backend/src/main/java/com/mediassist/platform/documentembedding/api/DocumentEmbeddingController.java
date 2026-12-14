@@ -12,8 +12,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import java.security.Principal;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +22,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -31,8 +30,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/documents")
 @Tag(name = "Document Embeddings", description = "Document chunk embedding and semantic search endpoints")
 public class DocumentEmbeddingController {
-
-    private static final String ACTOR_HEADER = "X-Actor";
 
     private final DocumentEmbeddingApplicationService documentEmbeddingApplicationService;
 
@@ -66,9 +63,9 @@ public class DocumentEmbeddingController {
     })
     public ResponseEntity<DocumentEmbeddingSummaryResponse> generateEmbeddings(
         @PathVariable @NotNull UUID documentId,
-        @RequestHeader(ACTOR_HEADER) @NotBlank String performedBy
+        Principal principal
     ) {
-        return ResponseEntity.ok(documentEmbeddingApplicationService.generateEmbeddings(documentId, performedBy));
+        return ResponseEntity.ok(documentEmbeddingApplicationService.generateEmbeddings(documentId, principal.getName()));
     }
 
     @GetMapping("/{documentId}/embeddings")
@@ -128,8 +125,8 @@ public class DocumentEmbeddingController {
     public ResponseEntity<SemanticSearchResponse> semanticSearch(
         @PathVariable @NotNull UUID documentId,
         @Valid @RequestBody SemanticSearchRequest request,
-        @RequestHeader(ACTOR_HEADER) @NotBlank String performedBy
+        Principal principal
     ) {
-        return ResponseEntity.ok(documentEmbeddingApplicationService.semanticSearch(documentId, request, performedBy));
+        return ResponseEntity.ok(documentEmbeddingApplicationService.semanticSearch(documentId, request, principal.getName()));
     }
 }

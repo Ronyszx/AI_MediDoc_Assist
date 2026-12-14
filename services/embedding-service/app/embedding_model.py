@@ -42,7 +42,7 @@ class EmbeddingModel:
                     return_colbert_vecs=False,
                 )
         except Exception as exception:
-            logger.exception("Embedding inference failed")
+            logger.error("Embedding inference failed (%s)", type(exception).__name__)
             raise EmbeddingInferenceError("Embedding inference failed") from exception
 
         dense_vectors = np.asarray(result["dense_vecs"], dtype=np.float32)

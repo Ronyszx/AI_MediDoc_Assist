@@ -137,13 +137,12 @@ public class DocumentChunkApplicationService {
     }
 
     private void recordChunkingAudit(UUID documentId, AuditAction action, String performedBy, ObjectNode details) {
-        auditApplicationService.recordAuditEvent(new AuditEventCreateRequest(
-            AuditEntityType.MEDICAL_DOCUMENT,
-            documentId,
-            action,
-            performedBy,
-            details
-        ));
+        var event = new AuditEventCreateRequest(AuditEntityType.MEDICAL_DOCUMENT, documentId, action, performedBy, details);
+        if (action == AuditAction.CHUNKING_STARTED || action == AuditAction.CHUNKING_FAILED) {
+            auditApplicationService.recordProcessingAttempt(event);
+        } else {
+            auditApplicationService.recordAuditEvent(event);
+        }
     }
 
     private ObjectNode buildStartedDetails(DocumentExtraction extraction) {
@@ -165,7 +164,7 @@ public class DocumentChunkApplicationService {
         ObjectNode details = objectMapper.createObjectNode();
         details.put("extractionId", extraction.getId().toString());
         details.put("status", "FAILED");
-        details.put("reason", exception.getMessage() != null ? exception.getMessage() : exception.getClass().getSimpleName());
+        details.put("reason", exception.getClass().getSimpleName());
         return details;
     }
 }

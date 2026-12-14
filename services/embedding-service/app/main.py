@@ -34,19 +34,11 @@ app = FastAPI(
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
-    body = await request.body()
-    body_text = body.decode("utf-8", errors="ignore")
-
-    logger.error(
-        "Validation error for path=%s body_preview=%s errors=%s",
-        request.url.path,
-        body_text[:2000],
-        exc.errors(),
-    )
-
+    # Pydantic error objects include the rejected input, which can be a whole report.
+    logger.warning("Rejected invalid embedding request")
     return JSONResponse(
         status_code=422,
-        content={"detail": exc.errors()},
+        content={"detail": "Provide a model name and a non-empty list of non-blank text strings."},
     )
 
 
@@ -64,7 +56,7 @@ def create_embeddings(request: EmbeddingRequest) -> EmbeddingResponse:
     if request.model != settings.model_name:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Unsupported model '{request.model}'. Supported model: '{settings.model_name}'.",
+            detail=f"Unsupported model. Supported model: '{settings.model_name}'.",
         )
 
     if len(request.texts) > settings.max_batch_size:
@@ -78,11 +70,11 @@ def create_embeddings(request: EmbeddingRequest) -> EmbeddingResponse:
     try:
         embeddings = embedding_model.embed(cleaned_texts, request.model)
     except UnsupportedModelError as exception:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exception)) from exception
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unsupported model.") from exception
     except EmbeddingInferenceError as exception:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(exception),
+            detail="Embedding inference failed.",
         ) from exception
 
     return EmbeddingResponse(
@@ -93,4 +85,4 @@ def create_embeddings(request: EmbeddingRequest) -> EmbeddingResponse:
 
 
 if __name__ == "__main__":
-    uvicorn.run("app.main:app", host="0.0.0.0", port=settings.port)
+    uvicorn.run("app.main:app", host="127.0.0.1", port=settings.port)

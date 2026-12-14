@@ -57,6 +57,8 @@ public class DocumentExtractionApplicationService {
         this.objectMapper = objectMapper;
     }
 
+    // Keep FAILED and its audit event only for handled storage/parser errors.
+    @Transactional(noRollbackFor = DocumentExtractionProcessingException.class)
     public DocumentExtractionResponse extractDocument(
         @NotNull UUID documentId,
         @NotBlank String performedBy
@@ -73,23 +75,10 @@ public class DocumentExtractionApplicationService {
         DocumentExtraction pendingExtraction = documentExtractionRepository.save(extraction);
         recordExtractionAudit(documentId, AuditAction.EXTRACTION_STARTED, performedBy, buildStartedDetails(pendingExtraction));
 
+        ExtractedPdfContent extractedPdfContent;
         try {
             Path pdfPath = resolveStoredPdfPath(document.getStoragePath());
-            ExtractedPdfContent extractedPdfContent = pdfTextExtractionService.extract(pdfPath);
-
-            pendingExtraction.setExtractedText(extractedPdfContent.extractedText());
-            pendingExtraction.setPageCount(extractedPdfContent.pageCount());
-            pendingExtraction.setExtractionStatus(ExtractionStatus.COMPLETED);
-
-            DocumentExtraction completedExtraction = documentExtractionRepository.save(pendingExtraction);
-            recordExtractionAudit(
-                documentId,
-                AuditAction.EXTRACTION_COMPLETED,
-                performedBy,
-                buildCompletedDetails(completedExtraction)
-            );
-
-            return documentExtractionMapper.toResponse(completedExtraction);
+            extractedPdfContent = pdfTextExtractionService.extract(pdfPath);
         } catch (RuntimeException exception) {
             pendingExtraction.setExtractionStatus(ExtractionStatus.FAILED);
             pendingExtraction.setExtractedText(null);
@@ -105,6 +94,19 @@ public class DocumentExtractionApplicationService {
 
             throw new DocumentExtractionProcessingException(documentId, exception);
         }
+
+        pendingExtraction.setExtractedText(extractedPdfContent.extractedText());
+        pendingExtraction.setPageCount(extractedPdfContent.pageCount());
+        pendingExtraction.setExtractionStatus(ExtractionStatus.COMPLETED);
+
+        DocumentExtraction completedExtraction = documentExtractionRepository.save(pendingExtraction);
+        recordExtractionAudit(
+            documentId,
+            AuditAction.EXTRACTION_COMPLETED,
+            performedBy,
+            buildCompletedDetails(completedExtraction)
+        );
+        return documentExtractionMapper.toResponse(completedExtraction);
     }
 
     @Transactional(readOnly = true)
@@ -180,7 +182,7 @@ public class DocumentExtractionApplicationService {
         ObjectNode details = objectMapper.createObjectNode();
         details.put("extractionId", extraction.getId().toString());
         details.put("status", extraction.getExtractionStatus().name());
-        details.put("reason", exception.getMessage() != null ? exception.getMessage() : exception.getClass().getSimpleName());
+        details.put("reason", exception.getClass().getSimpleName());
         return details;
     }
 }

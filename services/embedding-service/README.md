@@ -62,7 +62,7 @@ The install can take a while because `torch`, `FlagEmbedding`, and model depende
 ## Run Locally
 
 ```bash
-uvicorn app.main:app --host 0.0.0.0 --port 8001
+uvicorn app.main:app --host 127.0.0.1 --port 8001
 ```
 
 You can also run:
@@ -123,7 +123,7 @@ The real vectors contain `1024` floating-point values each.
 For Apple Silicon Macs, `EMBEDDING_DEVICE=auto` will choose `mps` when PyTorch detects MPS support. If you hit PyTorch/MPS compatibility issues, use CPU:
 
 ```bash
-EMBEDDING_DEVICE=cpu uvicorn app.main:app --host 0.0.0.0 --port 8001
+EMBEDDING_DEVICE=cpu uvicorn app.main:app --host 127.0.0.1 --port 8001
 ```
 
 CPU works but is slower. The first model download and first inference can take noticeably longer.
