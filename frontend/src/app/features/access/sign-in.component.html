@@ -1,0 +1,63 @@
+<main>
+  <section class="card" aria-labelledby="access-heading">
+    <div class="brand"><ma-icon name="pulse" [size]="28" /> MediAssist</div>
+    <p class="eyebrow">Clinical workspace</p>
+    <h1 id="access-heading">{{ session.logoutFailed() ? 'Workspace locked' : 'Sign in' }}</h1>
+    @if (session.message()) {
+      <p class="notice notice-error" role="alert">{{ session.message() }}</p>
+    }
+    @if (session.logoutFailed()) {
+      <button
+        class="button button-primary"
+        type="button"
+        [disabled]="session.busy()"
+        (click)="session.signOut()"
+      >
+        Retry sign out
+      </button>
+    } @else if (session.csrfToken()) {
+      <form
+        method="post"
+        (submit)="
+          $event.preventDefault();
+          session.signIn(username.value, password.value);
+          password.value = ''
+        "
+      >
+        <div class="field">
+          <label for="username">Username</label>
+          <input
+            #username
+            id="username"
+            name="username"
+            autocomplete="username"
+            required
+            maxlength="64"
+            autocapitalize="none"
+          />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input
+            #password
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+        <button class="button button-primary" type="submit" [disabled]="session.busy()">
+          {{ session.busy() ? 'Signing in...' : 'Sign in' }}<ma-icon name="arrow" [size]="17" />
+        </button>
+      </form>
+    } @else if (session.busy()) {
+      <p role="status">Connecting to the workspace...</p>
+    } @else {
+      <button class="button button-secondary" type="button" (click)="session.restore().subscribe()">
+        Reconnect
+      </button>
+    }
+    <p class="note">Local demo. Use synthetic or redacted records only.</p>
+  </section>
+</main>

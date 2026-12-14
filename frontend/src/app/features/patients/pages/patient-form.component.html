@@ -1,0 +1,173 @@
+<section class="page" aria-labelledby="form-title">
+  <a [routerLink]="patientId() ? ['/patients', patientId()] : ['/patients']" class="back-link"
+    ><ma-icon name="back" [size]="17" />{{
+      patientId() ? 'Back to patient record' : 'Back to patients'
+    }}</a
+  >
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow">Patient management</div>
+      <h1 id="form-title">
+        {{ patientId() ? 'Edit patient record' : 'A new patient, a clear beginning.' }}
+      </h1>
+      <p>
+        {{
+          patientId()
+            ? 'Keep contact details and demographics up to date.'
+            : 'Start with the essentials. Documents can be added next.'
+        }}
+      </p>
+    </div>
+  </div>
+  @if (loading()) {
+    <div class="card empty-state" role="status"><p>Loading patient details...</p></div>
+  } @else if (loadError()) {
+    <div class="notice notice-error" role="alert">
+      <ma-icon name="info" />
+      <p>{{ loadError() }}</p>
+    </div>
+  } @else {
+    <div class="form-layout">
+      <form class="card patient-form" [formGroup]="form" (ngSubmit)="savePatient()">
+        <div class="form-intro">
+          <span class="form-icon"><ma-icon name="person" [size]="22" /></span>
+          <div>
+            <h2>Patient information</h2>
+            <p>Fields marked <span class="required">*</span> are required.</p>
+          </div>
+        </div>
+        @if (saveError()) {
+          <div class="notice notice-error" role="alert">
+            <ma-icon name="info" />
+            <p>{{ saveError() }}</p>
+          </div>
+        }
+        <fieldset [disabled]="saving()">
+          <legend class="visually-hidden">Patient demographics and contact details</legend>
+          <div class="form-grid">
+            <div class="field">
+              <label for="mrn">Medical record number <span class="required">*</span></label
+              ><input
+                id="mrn"
+                formControlName="mrn"
+                placeholder="e.g. MRN-1001"
+                maxlength="50"
+                aria-describedby="mrn-help mrn-error"
+              /><small id="mrn-help">{{
+                patientId()
+                  ? 'The medical record number cannot be changed.'
+                  : 'A unique identifier assigned by your clinic.'
+              }}</small
+              ><small id="mrn-error" class="field-error">{{ fieldError('mrn') }}</small>
+            </div>
+            @if (patientId()) {
+              <div class="field">
+                <label for="status">Patient status <span class="required">*</span></label
+                ><select id="status" formControlName="status">
+                  <option value="ACTIVE">Active</option>
+                  <option value="INACTIVE">Inactive</option>
+                </select>
+              </div>
+            } @else {
+              <div class="new-record-note">
+                <ma-icon name="check" [size]="16" /><span>New records start as active.</span>
+              </div>
+            }
+            <div class="field">
+              <label for="first-name">First name <span class="required">*</span></label
+              ><input
+                id="first-name"
+                formControlName="firstName"
+                autocomplete="given-name"
+                placeholder="First name"
+                maxlength="100"
+                aria-describedby="first-name-error"
+              /><small id="first-name-error" class="field-error">{{
+                fieldError('firstName')
+              }}</small>
+            </div>
+            <div class="field">
+              <label for="last-name">Last name <span class="required">*</span></label
+              ><input
+                id="last-name"
+                formControlName="lastName"
+                autocomplete="family-name"
+                placeholder="Last name"
+                maxlength="100"
+                aria-describedby="last-name-error"
+              /><small id="last-name-error" class="field-error">{{ fieldError('lastName') }}</small>
+            </div>
+            <div class="field">
+              <label for="dob">Date of birth <span class="required">*</span></label
+              ><input
+                id="dob"
+                type="date"
+                formControlName="dateOfBirth"
+                autocomplete="bday"
+                [max]="today"
+                aria-describedby="dob-error"
+              /><small id="dob-error" class="field-error">{{ fieldError('dateOfBirth') }}</small>
+            </div>
+            <div class="field">
+              <label for="gender">Gender <span class="required">*</span></label
+              ><select id="gender" formControlName="gender">
+                <option value="UNKNOWN">Not recorded</option>
+                <option value="FEMALE">Female</option>
+                <option value="MALE">Male</option>
+                <option value="OTHER">Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="phone">Phone number <span class="optional">optional</span></label
+              ><input
+                id="phone"
+                type="tel"
+                formControlName="phone"
+                autocomplete="tel"
+                placeholder="Phone number"
+                maxlength="20"
+                aria-describedby="phone-error"
+              /><small id="phone-error" class="field-error">{{ fieldError('phone') }}</small>
+            </div>
+            <div class="field">
+              <label for="email">Email address <span class="optional">optional</span></label
+              ><input
+                id="email"
+                type="email"
+                formControlName="email"
+                autocomplete="email"
+                placeholder="name@example.com"
+                maxlength="150"
+                aria-describedby="email-error"
+              /><small id="email-error" class="field-error">{{ fieldError('email') }}</small>
+            </div>
+          </div>
+        </fieldset>
+        <div class="form-actions">
+          <a
+            [routerLink]="patientId() ? ['/patients', patientId()] : ['/patients']"
+            class="button button-secondary"
+            >Cancel</a
+          ><button type="submit" class="button button-primary" [disabled]="saving()">
+            <ma-icon [name]="patientId() ? 'check' : 'add'" [size]="17" />{{
+              saving() ? 'Saving...' : patientId() ? 'Save changes' : 'Register patient'
+            }}
+          </button>
+        </div>
+      </form>
+      <aside class="form-context">
+        <div class="context-number">01<span>/ PATIENT RECORD</span></div>
+        <h2>Keep the essentials<br />within reach.</h2>
+        <p>A patient record connects demographics, contact details and medical documents.</p>
+        <div class="context-rule"></div>
+        <h3>What happens next?</h3>
+        <p>After saving, you can upload PDF documents directly to this patient's record.</p>
+        <div class="context-warning">
+          <ma-icon name="info" [size]="17" /><span
+            >This is a local demo. Use only synthetic or redacted patient data.</span
+          >
+        </div>
+      </aside>
+    </div>
+  }
+</section>

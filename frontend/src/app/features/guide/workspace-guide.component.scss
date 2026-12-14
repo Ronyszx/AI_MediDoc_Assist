@@ -1,0 +1,109 @@
+.guide-intro {
+  border: 1px solid #d7e7da;
+  border-radius: var(--radius);
+  background:
+    radial-gradient(ellipse at 90% 20%, #f5f7e6 0%, transparent 65%),
+    linear-gradient(110deg, #e9f3ed, #f0f6ed);
+  padding: 38px;
+  margin-bottom: 24px;
+}
+.guide-intro ma-icon {
+  color: #6a9176;
+}
+.guide-intro h2 {
+  font-size: 1.9rem;
+  line-height: 1.35;
+  margin: 22px 0 18px;
+  letter-spacing: -0.045em;
+}
+.guide-intro p {
+  max-width: 590px;
+  margin: 0;
+  color: #66806d;
+  font-size: 0.88rem;
+  line-height: 1.85;
+}
+.guide-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.guide-step {
+  position: relative;
+  padding: 29px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.guide-step ma-icon {
+  color: #6b9480;
+}
+.step-number {
+  position: absolute;
+  right: 27px;
+  top: 24px;
+  color: #afc2b4;
+  font-size: 1.6rem;
+  font-family: var(--font-heading);
+  letter-spacing: -0.05em;
+}
+.guide-step h2 {
+  font-size: 1rem;
+  margin: 26px 0 14px;
+}
+.guide-step p {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.8;
+  margin-bottom: 20px;
+}
+.guide-step a {
+  color: var(--accent);
+  font-size: 0.76rem;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  margin-top: auto;
+}
+.step-caption {
+  font-size: 0.72rem;
+  color: #859b8c;
+  margin-top: auto;
+}
+.guide-bottom {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 40px;
+  padding: 35px 10px 0;
+  align-items: start;
+}
+.guide-bottom h2 {
+  font-size: 1.1rem;
+  margin: 14px 0 10px;
+}
+.guide-bottom p {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.guide-bottom .notice {
+  margin: 0;
+}
+@media (max-width: 1000px) {
+  .guide-steps {
+    grid-template-columns: 1fr;
+  }
+  .guide-bottom {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+}
+@media (max-width: 600px) {
+  .guide-intro {
+    padding: 28px 24px;
+  }
+  .guide-intro h2 {
+    font-size: 1.5rem;
+  }
+}

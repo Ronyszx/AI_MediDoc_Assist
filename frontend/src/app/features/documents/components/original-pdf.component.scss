@@ -1,0 +1,70 @@
+dialog {
+  width: min(68rem, 96vw);
+  max-width: 96vw;
+  height: min(58rem, 92dvh);
+  max-height: 92dvh;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--surface);
+}
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog::backdrop {
+  background: rgb(17 39 34 / 58%);
+}
+header,
+footer {
+  padding: 14px clamp(14px, 3vw, 24px);
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.eyebrow {
+  margin-bottom: 4px;
+}
+h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.page-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+  background: var(--canvas);
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: auto;
+  background: white;
+}
+footer,
+nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+footer {
+  justify-content: space-between;
+}
+.message {
+  margin: 0;
+  padding: 24px;
+}
+footer {
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
+  color: var(--accent);
+}

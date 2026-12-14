@@ -1,0 +1,133 @@
+.review {
+  margin: 0 clamp(12px, 3vw, 28px) 24px;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  border-radius: 12px;
+  background: #f7fbf9;
+  overflow-wrap: anywhere;
+}
+.review-heading,
+.answer-byline {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.review-heading {
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.review-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.review-heading .eyebrow {
+  margin-bottom: 5px;
+}
+.review-heading h3,
+.answer-byline h4 {
+  margin: 0;
+}
+.review-heading button {
+  flex-shrink: 0;
+}
+.review-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.review-modes button {
+  background: transparent;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+}
+.review-modes button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.question-form {
+  display: grid;
+  gap: 10px;
+}
+.question-form label,
+.asked {
+  font-weight: 600;
+}
+textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 78px;
+  padding: 12px;
+  background: white;
+  color: var(--ink);
+  border: 1px solid #b9cdc3;
+  border-radius: 8px;
+}
+.question-form button {
+  justify-self: start;
+}
+.activity:not(:empty) {
+  margin-top: 14px;
+  color: var(--accent);
+}
+.answer {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.answer-byline {
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.answer-byline small,
+.missing {
+  color: var(--muted);
+}
+.asked {
+  margin: 14px 0 8px;
+}
+.answer-text,
+blockquote {
+  white-space: pre-wrap;
+  line-height: 1.65;
+}
+.citation {
+  display: inline;
+  padding: 0 3px;
+  min-height: auto;
+  color: var(--accent);
+  font-weight: 600;
+  border: 0;
+  border-radius: 3px;
+  background: var(--mint);
+  text-decoration: underline;
+}
+details {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+summary {
+  padding: 12px;
+  cursor: pointer;
+}
+summary strong {
+  margin-right: 6px;
+  color: var(--accent);
+}
+summary span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+blockquote,
+.missing {
+  margin: 0 16px 0 18px;
+  padding: 2px 0 14px 12px;
+  border-left: 2px solid #bbd5c9;
+}

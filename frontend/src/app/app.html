@@ -1,0 +1,103 @@
+@if (!session.username() || session.logoutFailed()) {
+  <ma-sign-in />
+} @else {
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div class="app-shell">
+    <aside
+      class="sidebar"
+      [class.is-open]="menuOpen()"
+      id="workspace-navigation"
+      aria-label="Main navigation"
+    >
+      <a
+        routerLink="/patients"
+        class="brand"
+        (click)="menuOpen.set(false)"
+        aria-label="MediAssist home"
+      >
+        <span class="brand-mark"><ma-icon name="pulse" [size]="25" /></span>
+        <span>MediAssist<span class="brand-caption">CLINICAL WORKSPACE</span></span>
+      </a>
+      <div class="workspace-label">
+        <span class="workspace-monogram">M</span>
+        <div>My workspace<small>Local development</small></div>
+      </div>
+      <p class="nav-caption">WORKSPACE</p>
+      <nav>
+        <a
+          routerLink="/patients"
+          routerLinkActive="active"
+          #patientLink="routerLinkActive"
+          [attr.aria-current]="patientLink.isActive ? 'page' : null"
+          (click)="menuOpen.set(false)"
+        >
+          <ma-icon name="people" /><span>Patients</span><span class="nav-indicator"></span>
+        </a>
+        <a
+          routerLink="/guide"
+          routerLinkActive="active"
+          #guideLink="routerLinkActive"
+          [attr.aria-current]="guideLink.isActive ? 'page' : null"
+          (click)="menuOpen.set(false)"
+        >
+          <ma-icon name="book" /><span>Workspace guide</span>
+        </a>
+      </nav>
+      <div class="sidebar-note">
+        <ma-icon name="document" [size]="23" />
+        <h2>A clearer view of care.</h2>
+        <p>Patient records and documents, thoughtfully connected.</p>
+        <span class="note-lines" aria-hidden="true"></span>
+      </div>
+      <div class="sidebar-footer">
+        <span class="environment-dot"></span>
+        <div>Development workspace<small>Use synthetic or redacted data</small></div>
+      </div>
+    </aside>
+    @if (menuOpen()) {
+      <button
+        type="button"
+        class="navigation-backdrop"
+        aria-label="Close navigation"
+        (click)="menuOpen.set(false)"
+      ></button>
+    }
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button
+            type="button"
+            class="icon-button mobile-menu"
+            aria-label="Toggle navigation"
+            aria-controls="workspace-navigation"
+            [attr.aria-expanded]="menuOpen()"
+            (click)="toggleMenu()"
+          >
+            <ma-icon name="menu" />
+          </button>
+          <span class="topbar-label">Patient &amp; document management</span>
+        </div>
+        <div class="topbar-right">
+          <span class="local-badge">LOCAL DEMO</span>
+          <span class="topbar-divider"></span>
+          <span class="operator-label"
+            >{{ session.username() }}<br />{{ session.canEdit() ? 'Editor' : 'Reviewer' }}</span
+          >
+          <button
+            type="button"
+            class="button button-secondary"
+            [disabled]="session.busy()"
+            (click)="closeMenu(); session.signOut()"
+          >
+            Sign out
+          </button>
+        </div>
+      </header>
+      <main id="main-content" tabindex="-1"><router-outlet /></main>
+      <footer class="main-footer">
+        <span>MediAssist <span aria-hidden="true">/</span> Patient-first document management</span
+        ><span>Development only. Not for clinical decisions.</span>
+      </footer>
+    </div>
+  </div>
+}
