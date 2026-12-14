@@ -12,20 +12,22 @@ import time
 from datetime import datetime
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from urllib.request import Request
+
+from workspace_session import workspace
 
 HERE = Path(__file__).parent
 
 
-def request(base_url, method, path, actor, payload=None):
-    headers = {"Accept": "application/json", "X-Actor": actor}
+def request(base_url, method, path, payload=None):
+    headers = {"Accept": "application/json"}
     data = None
     if payload is not None:
         data = json.dumps(payload).encode()
         headers["Content-Type"] = "application/json"
     started = time.monotonic()
     try:
-        response = urlopen(Request(base_url + path, data=data, headers=headers, method=method), timeout=180)
+        response = workspace(base_url).open(Request(base_url + path, data=data, headers=headers, method=method), timeout=180)
     except HTTPError as error:
         response = error
     with response:
@@ -49,7 +51,7 @@ def main():
         "baseline_run_id": baseline["run_id"],
         "started_at": datetime.now().isoformat(),
         "base_url": args.base_url,
-        "actor": "prompt-evaluation-" + datetime.now().strftime("%Y%m%d-%H%M%S"),
+        "actor": workspace(args.base_url).username,
         "scope": "Prompt-only change; same questions, document IDs, embeddings and topK values.",
         "prompt_builder_sha256": hashlib.sha256((HERE.parents[1] /
             "backend/src/main/java/com/mediassist/platform/documentqa/application/DocumentQaPromptBuilder.java").read_bytes()).hexdigest(),
@@ -58,7 +60,7 @@ def main():
     }
     for label in ["main", "isolation"]:
         document_id = baseline[label + "_document_id"]
-        status, chunks, _ = request(args.base_url, "GET", f"/api/v1/documents/{document_id}/chunks", results["actor"])
+        status, chunks, _ = request(args.base_url, "GET", f"/api/v1/documents/{document_id}/chunks")
         if status != 200:
             raise RuntimeError(f"Cannot retrieve the saved {label} fixture: HTTP {status}")
         results["documents"][label] = {"document_id": document_id, "chunks": chunks}
@@ -70,7 +72,7 @@ def main():
         question = previous["question"]
         print(f"Asking {previous['case_id']} topK={previous['top_k']} ...", flush=True)
         status, response, seconds = request(
-            args.base_url, "POST", f"/api/v1/documents/{document['document_id']}/questions", results["actor"],
+            args.base_url, "POST", f"/api/v1/documents/{document['document_id']}/questions",
             {"question": question, "topK": previous["top_k"]},
         )
         chunk_map = {c["chunkId"]: c for c in document["chunks"]}

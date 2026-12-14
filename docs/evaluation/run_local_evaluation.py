@@ -10,6 +10,7 @@ import json
 import math
 import re
 import subprocess
+import tempfile
 import time
 import uuid
 from datetime import datetime
@@ -17,13 +18,15 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from workspace_session import workspace
+
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).parent
 FIXTURE = json.loads((HERE / "synthetic_records.json").read_text())
 RESULTS_PATH = HERE / "rag_evaluation_results.json"
 BASE = "http://localhost:8080"
 RUN_ID = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
-ACTOR = "rag-evaluation-" + RUN_ID
+ACTOR = None
 RESULTS = {
     "run_id": RUN_ID,
     "actor": ACTOR,
@@ -48,11 +51,9 @@ def check(name, passed, detail=""):
     print(f"{'PASS' if passed else 'FAIL'} {name}: {detail}", flush=True)
 
 
-def http(method, path, payload=None, *, raw=None, content_type=None, actor=True, timeout=180):
+def http(method, path, payload=None, *, raw=None, content_type=None, authenticated=True, timeout=180):
     url = path if path.startswith("http") else BASE + path
     headers = {"Accept": "*/*"}
-    if actor:
-        headers["X-Actor"] = ACTOR
     data = raw
     if payload is not None:
         data = json.dumps(payload).encode()
@@ -62,7 +63,8 @@ def http(method, path, payload=None, *, raw=None, content_type=None, actor=True,
     request = Request(url, data=data, headers=headers, method=method)
     start = time.monotonic()
     try:
-        response = urlopen(request, timeout=timeout)
+        send = workspace(BASE).open if authenticated else urlopen
+        response = send(request, timeout=timeout)
     except HTTPError as error:
         response = error
     except (URLError, TimeoutError) as error:
@@ -111,13 +113,20 @@ def upload(patient_id, file_bytes, filename, mime="application/pdf"):
     if len(body) > 20 * 1024 * 1024:
         # curl can receive the early 413 before sending a large request body.
         start = time.monotonic()
-        response = subprocess.run([
-            "curl", "-sS", "--max-time", "60", "--header", "Accept: */*",
-            "--header", "Expect: 100-continue", "--header", "X-Actor: " + ACTOR,
-            "--header", "Content-Type: " + content_type, "--data-binary", "@-",
-            "--write-out", "\n%{http_code}",
-            BASE + f"/api/v1/patients/{patient_id}/documents/upload",
-        ], input=body, capture_output=True)
+        session = workspace(BASE)
+        url = BASE + f"/api/v1/patients/{patient_id}/documents/upload"
+        request = Request(url)
+        session.cookies.add_cookie_header(request)
+        # Keep credentials out of the command line and process list.
+        with tempfile.NamedTemporaryFile(mode="w") as headers:
+            headers.write(f"Cookie: {request.get_header('Cookie')}\nX-CSRF-TOKEN: {session.token}\n")
+            headers.flush()
+            response = subprocess.run([
+                "curl", "-q", "--noproxy", "*", "-sS", "--max-time", "60", "--header", "Accept: */*",
+                "--header", "Expect: 100-continue", "--header", "@" + headers.name,
+                "--header", "Content-Type: " + content_type, "--data-binary", "@-",
+                "--write-out", "\n%{http_code}", url,
+            ], input=body, capture_output=True)
         text, _, code = response.stdout.decode(errors="replace").rpartition("\n")
         try:
             parsed = json.loads(text)
@@ -215,13 +224,13 @@ def main():
     check("Maven clean test", bool(suites) and failures == 0,
           f"{test_count} tests; {failures} failures/errors; executed before HTTP evaluation")
     RESULTS["build"] = {"test_count": test_count, "failures_and_errors": failures, "exit_code": build.returncode}
-    expect("Spring Boot health", http("GET", "/actuator/health", actor=False), 200,
+    expect("Spring Boot health", http("GET", "/actuator/health", authenticated=False), 200,
            lambda b: b["status"] == "UP", required=True)
-    expect("FastAPI health", http("GET", "http://localhost:8001/health", actor=False), 200,
+    expect("FastAPI health", http("GET", "http://localhost:8001/health", authenticated=False), 200,
            lambda b: b["status"] == "UP" and b["dimensions"] == 1024, required=True)
-    expect("Ollama model available", http("GET", "http://localhost:11434/api/tags", actor=False), 200,
+    expect("Ollama model available", http("GET", "http://localhost:11434/api/tags", authenticated=False), 200,
            lambda b: any(m["name"] == "qwen3.5:4b" for m in b["models"]), required=True)
-    expect("OpenAPI includes pipeline", http("GET", "/api-docs", actor=False), 200,
+    expect("OpenAPI includes pipeline", http("GET", "/api-docs"), 200,
            lambda b: all(f"/api/v1/documents/{{documentId}}/{path}" in b["paths"]
                          for path in ["extract", "chunk", "embeddings", "semantic-search", "questions"]))
 
@@ -330,11 +339,11 @@ def main():
         ("Long question rejected", {"question": "x" * 1001, "topK": 5}),
     ]:
         expect(name, http("POST", route + "/questions", body), 400)
-    missing_actor = http("POST", route + "/questions", {"question": "What is recorded?", "topK": 5}, actor=False)
-    expect("Missing actor rejected", missing_actor, 400)
-    check("Missing actor uses consistent error model", isinstance(missing_actor["body"], dict)
-          and all(k in missing_actor["body"] for k in ["timestamp", "status", "error", "message", "path"]),
-          str(missing_actor["body"])[:300])
+    anonymous = http("POST", route + "/questions", {"question": "What is recorded?", "topK": 5}, authenticated=False)
+    expect("Anonymous question rejected", anonymous, 401)
+    check("Anonymous request uses consistent error model", isinstance(anonymous["body"], dict)
+          and all(k in anonymous["body"] for k in ["timestamp", "status", "error", "message", "path"]),
+          str(anonymous["body"])[:300])
     expect("Malformed document ID rejected", http("POST", "/api/v1/documents/not-a-uuid/questions",
            {"question": "What is recorded?", "topK": 5}), 400)
     expect("Unknown document rejected", http("POST", f"/api/v1/documents/{uuid.uuid4()}/questions",
@@ -342,7 +351,7 @@ def main():
 
     embedding_url = "http://localhost:8001/api/v1/embeddings"
     embedding = expect("Direct embedding inference", http("POST", embedding_url,
-                       {"texts": ["Fictional text one", "Fictional text two"], "model": "BAAI/bge-m3"}, actor=False),
+                       {"texts": ["Fictional text one", "Fictional text two"], "model": "BAAI/bge-m3"}, authenticated=False),
                        200, required=True)
     vectors = embedding["embeddings"]
     norms = [math.sqrt(sum(v * v for v in vector)) for vector in vectors]
@@ -355,7 +364,7 @@ def main():
         ("Blank embedding text", {"texts": ["   "], "model": "BAAI/bge-m3"}, 422),
         ("Oversized embedding batch", {"texts": ["text"] * 33, "model": "BAAI/bge-m3"}, 413),
     ]:
-        expect(name, http("POST", embedding_url, payload, actor=False), status)
+        expect(name, http("POST", embedding_url, payload, authenticated=False), status)
     RESULTS["finished_at"] = datetime.now().isoformat()
     save()
     print(f"Results: {RESULTS_PATH}", flush=True)
@@ -365,7 +374,8 @@ def recheck_remaining():
     """Correct harness negotiation and check failure persistence on test rows."""
     global RESULTS, ACTOR
     RESULTS = json.loads(RESULTS_PATH.read_text())
-    ACTOR = RESULTS["actor"]
+    if ACTOR != RESULTS["actor"]:
+        raise ValueError("Use the same evaluation account as the original run")
     names = ["Download bytes and PDF content type", "Oversized upload rejected", "Missing stored file",
              "Storage path traversal blocked on read"]
     RESULTS["harness_initial_attempts"] = [c for c in RESULTS["checks"] if c["name"] in names]
@@ -398,7 +408,9 @@ def verify_database_and_coverage():
     """Inspect this cohort with read-only SQL and independently check retrieval."""
     global RESULTS, ACTOR
     RESULTS = json.loads(RESULTS_PATH.read_text())
-    ACTOR = RESULTS["actor"]
+    if ACTOR != RESULTS["actor"]:
+        raise ValueError("Use the same evaluation account as the original run")
+    patient_id = str(uuid.UUID(RESULTS["patient_id"]))
     document_id = str(uuid.UUID(RESULTS["main_document_id"]))
     isolation_id = str(uuid.UUID(RESULTS["isolation_document_id"]))
     missing_id = str(uuid.UUID(RESULTS["missing_file_document_id"]))
@@ -434,7 +446,8 @@ def verify_database_and_coverage():
                  WHERE e.document_id IN ('{document_id}','{isolation_id}')
                  GROUP BY ce.chunk_id, ce.model_name HAVING count(*) > 1) duplicates),
             'audit_counts', (SELECT json_agg(row_to_json(a)) FROM
-                (SELECT action, count(*) AS event_count FROM audit_events WHERE actor='{ACTOR}' GROUP BY action ORDER BY action) a),
+                (SELECT action, count(*) AS event_count FROM audit_events WHERE actor='{ACTOR}'
+                 AND entity_id IN ('{patient_id}', '{document_id}', '{isolation_id}') GROUP BY action ORDER BY action) a),
             'failed_extraction_rows', (SELECT count(*) FROM document_extractions WHERE document_id='{missing_id}'),
             'failed_extraction_audits', (SELECT count(*) FROM audit_events
                 WHERE actor='{ACTOR}' AND entity_id='{missing_id}' AND action='EXTRACTION_FAILED')
@@ -445,8 +458,8 @@ def verify_database_and_coverage():
                               capture_output=True, text=True, check=True)
     database = json.loads(response.stdout)
     RESULTS["database_verification"] = database
-    check("Flyway V1-V9 applied", [m["version"] for m in database["migrations"]] == [str(i) for i in range(1, 10)]
-          and all(m["success"] for m in database["migrations"]), "All nine migration history entries successful")
+    check("Flyway V1-V10 applied", [m["version"] for m in database["migrations"]] == [str(i) for i in range(1, 11)]
+          and all(m["success"] for m in database["migrations"]), "All ten migration history entries successful")
     check("pgvector enabled", bool(database["pgvector_version"]), "Version " + str(database["pgvector_version"]))
     stats = database["embedding_stats"]
     check("Persisted vector count/dimensions/normalization", len(stats) == 2
@@ -462,7 +475,7 @@ def verify_database_and_coverage():
           and not Path(storage["storage_path"]).is_absolute() and ".." not in Path(storage["storage_path"]).parts,
           storage["storage_path"])
     actions = {a["action"] for a in database["audit_counts"]}
-    required = {"CREATED", "UPDATED", "STATUS_CHANGED", "UPLOADED", "EXTRACTION_STARTED", "EXTRACTION_COMPLETED",
+    required = {"CREATED", "UPDATED", "STATUS_CHANGED", "UPLOADED", "DOWNLOADED", "EXTRACTION_STARTED", "EXTRACTION_COMPLETED",
                 "CHUNKING_STARTED", "CHUNKING_COMPLETED", "EMBEDDING_STARTED", "EMBEDDING_COMPLETED",
                 "SEMANTIC_SEARCH_PERFORMED", "DOCUMENT_QUESTION_ASKED"}
     check("Successful pipeline audit actions persisted", required.issubset(actions),
@@ -472,8 +485,8 @@ def verify_database_and_coverage():
     answered_at = [q["response"]["answeredAt"] for q in RESULTS["rag_runs"] if q["status"] == 200]
     check("Answer timestamps use LocalDateTime format", all(datetime.fromisoformat(t).tzinfo is None for t in answered_at),
           "Successful answer responses contain unzoned ISO date-times")
-    expect("Final Spring Boot health", http("GET", "/actuator/health", actor=False), 200, lambda b: b["status"] == "UP")
-    expect("Final FastAPI health", http("GET", "http://localhost:8001/health", actor=False), 200, lambda b: b["status"] == "UP")
+    expect("Final Spring Boot health", http("GET", "/actuator/health", authenticated=False), 200, lambda b: b["status"] == "UP")
+    expect("Final FastAPI health", http("GET", "http://localhost:8001/health", authenticated=False), 200, lambda b: b["status"] == "UP")
     RESULTS["verified_at"] = datetime.now().isoformat()
     save()
 
@@ -483,6 +496,8 @@ if __name__ == "__main__":
     parser.add_argument("--recheck", action="store_true", help="Reuse recorded IDs; do not create another cohort")
     parser.add_argument("--database", action="store_true", help="Read-only database checks and independent retrieval")
     args = parser.parse_args()
+    ACTOR = workspace(BASE).username
+    RESULTS["actor"] = ACTOR
     try:
         if args.recheck:
             recheck_remaining()
@@ -491,6 +506,7 @@ if __name__ == "__main__":
         else:
             main()
     except Exception as error:
-        RESULTS["runner_error"] = str(error)
-        save()
+        if not args.recheck and not args.database:
+            RESULTS["runner_error"] = str(error)
+            save()
         raise

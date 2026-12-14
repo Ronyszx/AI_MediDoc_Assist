@@ -69,23 +69,13 @@ Start PostgreSQL/pgvector, FastAPI on port 8001, and Spring Boot on port 8080 us
 the existing returning-developer guide. No LLM service on port 8002 is needed for
 the default Ollama provider.
 
-From the backend directory:
+Follow the [workspace sign-in steps](../WORKSPACE.md) before testing. As either role, open a prepared document in Angular and ask a question. In Postman use the signed-in session and refreshed CSRF header for `POST /api/v1/documents/{documentId}/questions`:
 
-```bash
-cd "/Users/rony/Desktop/AI MediDoc Assist/backend"
-mvn spring-boot:run
+```json
+{"question":"What condition does this document mention?","topK":5}
 ```
 
-Use an existing document that has completed extraction, chunking, and embeddings:
-
-```bash
-curl -X POST "http://localhost:8080/api/v1/documents/<documentId>/questions" \
-  -H 'Content-Type: application/json' \
-  -H 'X-Actor: demo-user' \
-  -d '{"question":"What condition does this document mention?","topK":5}'
-```
-
-Replace `<documentId>` with the document UUID. The response contains `answer`,
+Replace `{documentId}` with the document UUID. The response contains `answer`,
 `modelName`, `sources`, and `answeredAt`. Ask a question with no answer in the
 document as well, and verify the model acknowledges missing information.
 

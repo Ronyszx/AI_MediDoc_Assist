@@ -1,10 +1,10 @@
-# **AI_MediDoc_Assist: Complete Project Overview**
+# MediAssist
 
-## **What is this project?**
-/////---Update---/////
-//Learning ways to implement Local LLM service///
+[Run locally and create your first account](docs/WORKSPACE.md) | [Release roadmap and pending work](docs/ROADMAP.md) | [Angular workspace](frontend/README.md)
 
-contd
+Use synthetic or redacted data only. This is a local development project. It has no clinical validation or compliance certification.
+
+## What is this project?
 
 **AI_MediDoc_Assist** is a **healthcare document intelligence platform** that solves the problem of managing unstructured medical documents. Think of it as a "smart document reader" that can:
 
@@ -12,7 +12,7 @@ contd
 2. **Extract** text from PDFs automatically
 3. **Understand** document content semantically (not just keyword matching)
 4. **Answer questions** about documents using AI (RAG - Retrieval-Augmented Generation)
-5. **Audit everything** for compliance and security
+5. **Record selected actions** against the signed-in account
 
 It's designed for healthcare organizations to digitize and make searchable their paper-based or PDF medical records.
 
@@ -50,7 +50,7 @@ graph TB
 
     subgraph "External Services"
         PY_EMB["Python FastAPI<br/>Embedding Service<br/>Port 8001<br/>BAAI/bge-m3 Model<br/>1024-dim vectors"]
-        LLM["External LLM Service<br/>Port 8002<br/>GPT/Claude/etc"]
+        LLM["Local Ollama<br/>Port 11434<br/>qwen3.5:4b"]
     end
 
     PATIENT_API --> PATIENT_SVC
@@ -216,15 +216,15 @@ sequenceDiagram
   2. System embeds question
   3. Retrieves top-5 most similar chunks
   4. Constructs prompt: "Answer this based ONLY on: [chunks]"
-  5. Sends to LLM (GPT/Claude)
+  5. Sends to the configured LLM (local Ollama by default)
   6. LLM answers grounded in document context
-- **Safety**: System prompt prevents hallucination - "Only answer from given chunks, say 'not found' if unsure"
+- **Limit**: The prompt asks the model to stay within the retrieved evidence. Always verify its claims against the PDF.
 - **Citations**: Answer includes which chunks it used
 
 ---
 
 ### **8. Audit Module**
-- **What it does**: Records **every operation** for compliance and debugging
+- **What it does**: Records selected actions such as document access and processing
 - **Tracked events**:
   - Documents: UPLOADED, DOWNLOADED, ARCHIVED
   - Extraction: STARTED, COMPLETED, FAILED
@@ -232,7 +232,7 @@ sequenceDiagram
   - Search: SEMANTIC_SEARCH_PERFORMED
   - QA: DOCUMENT_QUESTION_ASKED
 - **Database**: `audit_events` table with JSON details
-- **Purpose**: HIPAA compliance, debugging, user attribution
+- **Purpose**: Debugging and authenticated user attribution. This does not constitute a complete compliance audit.
 
 ---
 
@@ -374,7 +374,10 @@ Let's say **Dr. Smith uploads John Doe's chest X-ray report**:
 
 | Layer | Technology | Purpose |
 |-------|-----------|---------|
+| **Frontend** | Angular 22 | Patient, document and Q&A workspace |
 | **API** | Spring Boot 3.5 + Spring Web | REST endpoints, routing |
+| **Access** | Spring Security + PostgreSQL | Named sessions, role checks and audit attribution |
+| **Answer generation** | Ollama + Qwen 3.5 4B | Local default |
 | **Language** | Java 21 | Type-safe, production-ready |
 | **ORM** | Hibernate (Spring Data JPA) | Object-database mapping |
 | **Database** | PostgreSQL 16 + pgvector | Relational data + vector search |
@@ -396,17 +399,10 @@ Let's say **Dr. Smith uploads John Doe's chest X-ray report**:
 4. **Audit Everything**: Every operation logged for compliance (healthcare requirement)
 5. **Batch Processing**: Embeddings generated in batches of up to 32 for efficiency
 6. **Immutable Vectors**: Once embedded, chunks don't change (idempotent)
-7. **Grounded RAG**: LLM instructed to answer only from document context, preventing hallucinations
+7. **Grounded RAG**: LLM instructed to answer only from document context. Citations still require human review
 
 ---
 
 ## **Summary**
 
-AI_MediDoc_Assist is a **complete healthcare document intelligence system** that:
-- ✅ Stores medical documents securely
-- ✅ Extracts text from PDFs automatically
-- ✅ Creates semantic vector embeddings for intelligent search
-- ✅ Answers questions grounded in document content using RAG
-- ✅ Maintains complete audit trail for compliance
-
-It's built with **modern, production-ready technologies** (Java, PostgreSQL, pgvector, Python AI models) and follows **clean architecture patterns** (layered design, separation of concerns, audit logging).
+The local workflow covers sign-in, patient records, PDF preparation, retrieval and document questions. See the [release roadmap](docs/ROADMAP.md) for what still needs to be verified before broader use.

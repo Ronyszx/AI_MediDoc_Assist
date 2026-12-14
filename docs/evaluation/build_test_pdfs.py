@@ -100,9 +100,9 @@ def guide(results_path=None):
     story.extend([PageBreak(), p("01 / Run the baseline yourself", "TitleCustom")])
     steps = [
         "1. Keep PostgreSQL on 5432, Spring Boot on 8080, FastAPI on 8001 and Ollama on 11434 running. Verify health, then make a model request; health alone does not prove inference works.",
-        "2. Create a fictional patient using Swagger. Use an MRN beginning EVAL-RAG and X-Actor: rag-evaluation. Never use a real patient for this fixture.",
+        "2. Sign in as an editor. Create a fictional patient with an MRN beginning EVAL-RAG. Never use a real patient for this fixture.",
         "3. Upload MediAssist_Synthetic_RAG_Test_Document.pdf using the multipart /patients/{patientId}/documents/upload route and documentType OTHER. Save the document ID.",
-        "4. Call POST /documents/{documentId}/extract, then /chunk, then /embeddings. These routes are under /api/v1 and require X-Actor. Check GET extraction, text, chunks and embedding metadata.",
+        "4. Call POST /documents/{documentId}/extract, then /chunk, then /embeddings. These routes are under /api/v1 and require a session plus X-CSRF-TOKEN. Check GET extraction, text, chunks and embedding metadata.",
         "5. Upload and process the isolation record under the same fictional patient. It has a different document ID. Queries must remain restricted to the selected document.",
         "6. Call POST /api/v1/documents/{documentId}/questions with question and topK. Run each question with topK 5, then 10. Inspect full returned-source text via GET /chunks.",
         "7. Capture answers, sources, modelName, latency and the exact configuration. Repeat selected cases. Do not change the model or prompt during a baseline comparison.",
